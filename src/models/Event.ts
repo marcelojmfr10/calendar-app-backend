@@ -1,6 +1,6 @@
-const { Schema, model } = require("mongoose");
+import { Schema, model } from "mongoose";
 
-const EventoSchema = Schema({
+const eventSchema = new Schema({
   title: {
     type: String,
     required: true,
@@ -18,15 +18,15 @@ const EventoSchema = Schema({
   },
   user: {
     type: Schema.Types.ObjectId,
-    ref: "Usuario",
+    ref: "User",
     required: true,
   },
 });
 
-EventoSchema.method("toJSON", function () {
+eventSchema.method("toJSON", function () {
   const { __v, _id, ...object } = this.toObject();
-  object.id = _id;
-  return object;
+  return { ...object, id: _id };
 });
 
-module.exports = model("Evento", EventoSchema);
+// the collection name is explicit because the existing data lives in "eventos"
+export default model("Event", eventSchema, "eventos");
