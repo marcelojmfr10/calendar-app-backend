@@ -1,13 +1,13 @@
-const { response } = require("express");
-const Evento = require("../models/Evento");
+import type { Request, Response } from "express";
+import Event from "../models/Event";
 
-const getEventos = async (req, res = response) => {
+export const getEvents = async (req: Request, res: Response) => {
   try {
-    const eventos = await Evento.find().populate("user", "name");
+    const events = await Event.find().populate("user", "name");
 
     res.status(200).json({
       ok: true,
-      eventos,
+      eventos: events,
     });
   } catch (error) {
     res.status(500).json({
@@ -17,16 +17,16 @@ const getEventos = async (req, res = response) => {
   }
 };
 
-const crearEvento = async (req, res = response) => {
-  const evento = new Evento(req.body);
+export const createEvent = async (req: Request, res: Response) => {
+  const event = new Event(req.body);
   try {
-    evento.user = req.uid;
+    event.set("user", req.uid);
 
-    const eventoDB = await evento.save();
+    const savedEvent = await event.save();
 
     res.status(201).json({
       ok: true,
-      evento: eventoDB,
+      evento: savedEvent,
     });
   } catch (error) {
     console.log(error);
@@ -37,42 +37,42 @@ const crearEvento = async (req, res = response) => {
   }
 };
 
-const actualizarEvento = async (req, res = response) => {
-  const eventoId = req.params.id;
+export const updateEvent = async (req: Request, res: Response) => {
+  const eventId = req.params.id;
   const uid = req.uid;
 
   try {
-    const evento = await Evento.findById(eventoId);
+    const event = await Event.findById(eventId);
 
-    if (!evento) {
+    if (!event) {
       return res.status(404).json({
         ok: false,
         msg: "Evento no existe por ese id",
       });
     }
 
-    if (evento.user.toString() !== uid) {
+    if (event.user.toString() !== uid) {
       return res.status(401).json({
         ok: false,
         msg: "No tiene privilegio de editar este evento",
       });
     }
 
-    const nuevoEvento = {
+    const newEvent = {
       ...req.body,
       user: uid,
     };
 
-    // new: true para que retorne el documento actualizado
-    const eventoActualizado = await Evento.findByIdAndUpdate(
-      eventoId,
-      nuevoEvento,
+    // new: true so that it returns the updated document
+    const updatedEvent = await Event.findByIdAndUpdate(
+      eventId,
+      newEvent,
       { new: true },
     );
 
     res.status(200).json({
       ok: true,
-      evento: eventoActualizado,
+      evento: updatedEvent,
     });
   } catch (error) {
     res.status(500).json({
@@ -82,28 +82,28 @@ const actualizarEvento = async (req, res = response) => {
   }
 };
 
-const eliminarEvento = async (req, res = response) => {
-  const eventoId = req.params.id;
+export const deleteEvent = async (req: Request, res: Response) => {
+  const eventId = req.params.id;
   const uid = req.uid;
 
   try {
-    const evento = await Evento.findById(eventoId);
+    const event = await Event.findById(eventId);
 
-    if (!evento) {
+    if (!event) {
       return res.status(404).json({
         ok: false,
         msg: "Evento no existe por ese id",
       });
     }
 
-    if (evento.user.toString() !== uid) {
+    if (event.user.toString() !== uid) {
       return res.status(401).json({
         ok: false,
         msg: "No tiene privilegio de eliminar este evento",
       });
     }
 
-    await Evento.findByIdAndDelete(eventoId);
+    await Event.findByIdAndDelete(eventId);
 
     res.status(200).json({
       ok: true,
@@ -114,11 +114,4 @@ const eliminarEvento = async (req, res = response) => {
       msg: "Por favor hable con el administrador",
     });
   }
-};
-
-module.exports = {
-  getEventos,
-  crearEvento,
-  actualizarEvento,
-  eliminarEvento,
 };
